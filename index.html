@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>File Encryptor/Decryptor</title>
+    <!-- CryptoJS Library ko direct web se load kar rahe hain -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background-color: #f0f2f5;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .container {
+            width: 100%;
+            max-width: 500px;
+            padding: 30px;
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+        .input-group {
+            margin-bottom: 20px;
+        }
+        input[type="file"], input[type="password"] {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-size: 16px;
+        }
+        .button-group {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+        button {
+            flex-grow: 1;
+            padding: 15px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+        #encryptBtn {
+            background-color: #007bff;
+            color: white;
+        }
+        #encryptBtn:hover {
+            background-color: #0056b3;
+        }
+        #decryptBtn {
+            background-color: #28a745;
+            color: white;
+        }
+        #decryptBtn:hover {
+            background-color: #1e7e34;
+        }
+        .status {
+            margin-top: 20px;
+            font-weight: bold;
+            color: #555;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>File Encryptor & Decryptor</h1>
+
+        <div class="input-group">
+            <label for="fileInput" style="display:block; margin-bottom:10px;">1. File Chunein:</label>
+            <input type="file" id="fileInput" required>
+        </div>
+
+        <div class="input-group">
+            <label for="password" style="display:block; margin-bottom:10px;">2. Password Daalein:</label>
+            <input type="password" id="password" placeholder="Aapka Secret Password" required>
+        </div>
+
+        <div class="button-group">
+            <button id="encryptBtn">Encrypt & Download</button>
+            <button id="decryptBtn">Decrypt & Download</button>
+        </div>
+
+        <p id="status" class="status"></p>
+    </div>
+
+    <script>
+        document.getElementById('encryptBtn').addEventListener('click', () => handleProcess(true));
+        document.getElementById('decryptBtn').addEventListener('click', () => handleProcess(false));
+
+        function handleProcess(isEncrypt) {
+            const fileInput = document.getElementById('fileInput');
+            const password = document.getElementById('password').value;
+            const status = document.getElementById('status');
+
+            if (fileInput.files.length === 0) {
+                status.innerText = "Error: Please koi file chunein.";
+                status.style.color = 'red';
+                return;
+            }
+            if (!password) {
+                status.innerText = "Error: Please password daalein.";
+                status.style.color = 'red';
+                return;
+            }
+
+            const file = fileInput.files[0];
+            const reader = new FileReader();
+
+            reader.onload = function(e) {
+                const fileData = e.target.result;
+                status.innerText = isEncrypt ? "Encrypting..." : "Decrypting...";
+                status.style.color = 'blue';
+
+                try {
+                    if (isEncrypt) {
+                        // File ko encrypt karein
+                        const encrypted = CryptoJS.AES.encrypt(fileData, password).toString();
+                        // Encrypted data ko download karein
+                        downloadFile(encrypted, file.name + '.encrypted', 'text/plain');
+                        status.innerText = "File successfully encrypt ho gayi!";
+                        status.style.color = 'green';
+                    } else {
+                        // File ko decrypt karein
+                        const decrypted = CryptoJS.AES.decrypt(fileData, password);
+                        const decryptedText = decrypted.toString(CryptoJS.enc.Utf8);
+                        
+                        if (!decryptedText) {
+                           throw new Error("Wrong password ya file corrupt hai.");
+                        }
+                        
+                        // Decrypted data ko download karein
+                        const originalExtension = file.name.replace('.encrypted', '');
+                        downloadFile(decryptedText, 'decrypted-' + originalExtension, 'text/plain');
+                        status.innerText = "File successfully decrypt ho gayi!";
+                        status.style.color = 'green';
+                    }
+                } catch (err) {
+                    status.innerText = "Error: " + err.message;
+                    status.style.color = 'red';
+                }
+            };
+            
+            // File ko text ke roop mein padhein
+            reader.readAsText(file);
+        }
+
+        function downloadFile(data, filename, type) {
+            const blob = new Blob([data], { type: type });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.style.display = 'none';
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+        }
+    </script>
+</body>
+</html>
